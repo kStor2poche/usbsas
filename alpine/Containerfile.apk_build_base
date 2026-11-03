@@ -1,0 +1,23 @@
+FROM alpine:3.24
+
+RUN apk add -q --purge \
+    alpine-sdk \
+    cargo \
+    clang \
+    clang-libclang \
+    eudev-dev \
+    gcc \
+    krb5-dev \
+    libusb-dev \
+    libseccomp-dev \
+    llvm-dev \
+    musl-dev \
+    pkgconf \
+    protoc
+
+ENTRYPOINT ["/bin/ash", "-c"]
+
+# TODO: faire les checksums que si elles sont pas valides pour éviter de recompiler pour r ?
+# --> en fait faut voir si abuild est aware des changements apportés au APKBUILD et si il base son cache sur ça
+# --> après est-ce que c'est pas un pb niveau cargo aussi ?
+CMD ["if [[ ! -f /root/.abuild/*.rsa ]]; then abuild-keygen -na && cp /root/.abuild/*.rsa.pub /etc/apk/keys; fi; cd /usbsas-apk && abuild -F checksum && abuild -KFc"]

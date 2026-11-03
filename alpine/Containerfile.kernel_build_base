@@ -1,0 +1,21 @@
+FROM alpine:3.24
+
+RUN apk add -q --purge \
+    alpine-sdk
+
+RUN git clone --depth=1 --branch=3.24-stable https://gitlab.alpinelinux.org/alpine/aports.git
+
+WORKDIR /aports/main/linux-rpi
+
+# Patch the linux-rpi package to make some driver modules rather than embedded
+RUN echo -e "CONFIG_HID=m\nCONFIG_USB_HID=m\nCONFIG_HID_GENERIC=m\nCONFIG_INPUT_MOUSEDEV=m\nCONFIG_KEYBOARD_ATKBD=n" >> common-changes.config
+# Change flavor from rpi to rpi-usbsas for easier integration with alpine's scripts
+RUN sed -i -E \
+    -e 's;^(pkgname=linux-rpi)$;\1-usbsas;' \
+    -e 's;^(_flavors="rpi)"$;\1-usbsas";' \
+    -e 's;^(\t\trpi)\)$;\1-usbsas);' \
+    -e 's;^(\t_package rpi)( "\$pkgdir")$;\1-usbsas\2;' \
+    APKBUILD
+
+ENTRYPOINT ["/bin/ash", "-c"]
+CMD ["if [[ ! -f /root/.abuild/*.rsa ]]; then abuild-keygen -na && cp /root/.abuild/*.rsa.pub /etc/apk/keys; fi; abuild -F checksum && abuild -KFcr"]
